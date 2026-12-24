@@ -219,6 +219,20 @@ func TestGetExtension(t *testing.T) {
 			toCreate: false,
 			err:      nil,
 		},
+		{
+			name:     "Get extension from a GitHub Actions workflow lockfile ('actions.lock')",
+			want:     ".actions.lock",
+			filePath: "../../test/fixtures/analyzer_test_actions_lock/.github/workflows/actions.lock",
+			toCreate: false,
+			err:      nil,
+		},
+		{
+			name:     "Get extension from a non GitHub Actions lockfile ('yarn.lock')",
+			want:     ".lock",
+			filePath: "../../test/fixtures/analyzer_test_actions_lock/yarn.lock",
+			toCreate: false,
+			err:      nil,
+		},
 	}
 
 	for _, test := range tests {

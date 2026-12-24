@@ -23,21 +23,23 @@ import (
 )
 
 const (
-	yml        = ".yml"
-	yaml       = ".yaml"
-	json       = ".json"
-	sh         = ".sh"
-	arm        = "azureresourcemanager"
-	bicep      = "bicep"
-	kubernetes = "kubernetes"
-	terraform  = "terraform"
-	gdm        = "googledeploymentmanager"
-	ansible    = "ansible"
-	grpc       = "grpc"
-	dockerfile = "dockerfile"
-	crossplane = "crossplane"
-	knative    = "knative"
-	sizeMb     = 1048576
+	yml         = ".yml"
+	yaml        = ".yaml"
+	json        = ".json"
+	sh          = ".sh"
+	actionsLock = ".actions.lock"
+	cicd        = "cicd"
+	arm         = "azureresourcemanager"
+	bicep       = "bicep"
+	kubernetes  = "kubernetes"
+	terraform   = "terraform"
+	gdm         = "googledeploymentmanager"
+	ansible     = "ansible"
+	grpc        = "grpc"
+	dockerfile  = "dockerfile"
+	crossplane  = "crossplane"
+	knative     = "knative"
+	sizeMb      = 1048576
 
 	maxAnalyzerWorkers = 128
 )
@@ -91,6 +93,8 @@ var (
 	cicdOnRegex                                     = regexp.MustCompile(`\s*on:\s*`)
 	cicdJobsRegex                                   = regexp.MustCompile(`\s*jobs:\s*`)
 	cicdStepsRegex                                  = regexp.MustCompile(`\s*steps:\s*`)
+	cicdLockWorkflowsRegex                          = regexp.MustCompile(`(?m)^\s*workflows:\s*`)
+	cicdLockDependenciesRegex                       = regexp.MustCompile(`(?m)^\s*dependencies:\s*`)
 	queryRegexPathsAnsible                          = regexp.MustCompile(fmt.Sprintf(`^.*?%s(?:group|host)_vars%s.*$`, regexp.QuoteMeta(string(os.PathSeparator)), regexp.QuoteMeta(string(os.PathSeparator)))) //nolint:lll
 	fhirResourceTypeRegex                           = regexp.MustCompile(`"resourceType"\s*:`)
 	fhirEntryRegex                                  = regexp.MustCompile(`"entry"\s*:`)
@@ -104,20 +108,21 @@ var (
 	listKeywordsGoogleDeployment = []string{"resources"}
 	armRegexTypes                = []string{"blueprint", "templateArtifact", "roleAssignmentArtifact", "policyAssignmentArtifact"}
 	possibleFileTypes            = map[string]bool{
-		".yml":        true,
-		".yaml":       true,
-		".json":       true,
-		".dockerfile": true,
-		".debian":     true,
-		".ubi8":       true,
-		".tf":         true,
-		"tfvars":      true,
-		".proto":      true,
-		".sh":         true,
-		".cfg":        true,
-		".conf":       true,
-		".ini":        true,
-		".bicep":      true,
+		".yml":          true,
+		".yaml":         true,
+		".json":         true,
+		".dockerfile":   true,
+		".debian":       true,
+		".ubi8":         true,
+		".tf":           true,
+		"tfvars":        true,
+		".proto":        true,
+		".sh":           true,
+		".cfg":          true,
+		".conf":         true,
+		".ini":          true,
+		".bicep":        true,
+		".actions.lock": true,
 	}
 	supportedRegexes = map[string][]string{
 		"azureresourcemanager": append(armRegexTypes, arm),
@@ -519,6 +524,9 @@ func (a *analyzerInfo) worker( //nolint: gocyclo
 			locCount <- linesCount
 			fileInfo <- fileTypeInfo{filePath: a.filePath, fileType: ansible, locCount: linesCount}
 		}
+	// GitHub Actions workflow dependency lockfile
+	case actionsLock:
+		a.checkActionsLock(results, unwanted, locCount, fileInfo, linesCount)
 	/* It could be Ansible, Buildah, CICD, CloudFormation, Crossplane, OpenAPI, Azure Resource Manager
 	Docker Compose, Knative, Kubernetes, Pulumi, ServerlessFW or Google Deployment Manager.
 	We also have FHIR's case which will be ignored since it's not a platform file.*/
@@ -628,6 +636,32 @@ func (a *analyzerInfo) checkContent(
 	results <- returnType
 	locCount <- linesCount
 	fileInfo <- fileTypeInfo{filePath: a.filePath, fileType: returnType, locCount: linesCount}
+}
+
+// checkActionsLock classifies GitHub Actions workflow lockfiles as CICD so queries
+// can correlate unpinned action references with locked commit SHAs.
+func (a *analyzerInfo) checkActionsLock(
+	results,
+	unwanted chan<- string,
+	locCount chan<- int,
+	fileInfo chan<- fileTypeInfo,
+	linesCount int,
+) {
+	content, err := utils.ReadFileToUTF8(a.filePath)
+	if err != nil {
+		log.Warn().Msgf("failed to analyze file: %s", err)
+		unwanted <- a.filePath
+		return
+	}
+
+	if !cicdLockWorkflowsRegex.Match(content) || !cicdLockDependenciesRegex.Match(content) || !a.isAvailableType(cicd) {
+		unwanted <- a.filePath
+		return
+	}
+
+	results <- cicd
+	locCount <- linesCount
+	fileInfo <- fileTypeInfo{filePath: a.filePath, fileType: cicd, locCount: linesCount}
 }
 
 func checkReturnType(path, returnType, ext string, content []byte) string {

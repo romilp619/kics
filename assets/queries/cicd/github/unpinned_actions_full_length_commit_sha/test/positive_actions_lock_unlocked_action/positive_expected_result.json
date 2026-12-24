@@ -1,0 +1,17 @@
+[
+  {
+    "queryName": "Unpinned Actions Full Length Commit SHA",
+    "severity": "LOW",
+    "line": 8,
+    "fileName": "positive_actions_lock_unlocked_action.yaml",
+    "resourceType": "",
+    "resourceName": "",
+    "searchKey": "uses={{docker/login-action@v4.8.0}}",
+    "searchValue": "",
+    "expectedValue": "Action pinned to a full length commit SHA.",
+    "actualValue": "Action is not pinned to a full length commit SHA.",
+    "issueType": "IncorrectValue",
+    "similarityID": "9ed75d6ec67e90c78b811e7ca297bff9bdf5a9ede5d84869dffde2886c8fd32f",
+    "searchLine": 8
+  }
+]

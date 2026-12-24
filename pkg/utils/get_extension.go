@@ -14,6 +14,8 @@ import (
 
 const (
 	extDockerfile               = ".dockerfile"
+	extActionsLock              = ".actions.lock"
+	actionsLockFileName         = "actions.lock"
 	dockerFromPattern           = `(?i)^\s*from\s+`
 	pythonImportPattern         = `(?i)from\s+\S+\s+import\s+\S+`
 	emailPattern                = `(?i)from\s*(:)?\s*[\w\-.]+@([\w\-]+\.)+[\w\-]{2,4}`
@@ -43,6 +45,10 @@ func GetExtension(path string) (string, error) {
 
 	if ext, ok := isDockerfileExtension(path); ok {
 		return ext, nil
+	}
+
+	if strings.EqualFold(filepath.Base(path), actionsLockFileName) {
+		return extActionsLock, nil
 	}
 
 	ext := filepath.Ext(path)

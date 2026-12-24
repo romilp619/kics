@@ -1,0 +1,10 @@
+version: 'v0.0.3'
+workflows:
+    'positive_actions_lock_missing_commit.yaml':
+        - 'docker/login-action@v4.8.0'
+dependencies:
+    'docker/login-action@v4.8.0':
+        ref: 'v4.8.0'
+        commit: 'sha1-not-a-valid-commit'
+        owner_id: 5429470
+        repo_id: 287743349

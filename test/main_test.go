@@ -140,6 +140,10 @@ func (q queryEntry) getSampleDirectories(tb testing.TB, dirPattern string) map[s
 			require.Nil(tb, err)
 			base := filepath.Base(relativePath)
 			dirs[base] = q.getSampleFiles(tb, relativePath, base+"*.%s")
+			lockPath := filepath.Join(q.dir, relativePath, "actions.lock")
+			if _, err := os.Stat(lockPath); err == nil {
+				dirs[base] = append(dirs[base], lockPath)
+			}
 		}
 	}
 	return dirs

@@ -47,6 +47,27 @@ martin:
 	}
 
 	for _, parser := range p {
+		if _, ok := parser.extensions[".actions.lock"]; !ok {
+			continue
+		}
+		docs, err := parser.Parse("../../test/fixtures/analyzer_test_actions_lock/.github/workflows/actions.lock", []byte(`
+version: 'v0.0.3'
+workflows:
+    '.github/workflows/ci.yml':
+        - 'docker/login-action@v4.8.0'
+dependencies:
+    'docker/login-action@v4.8.0':
+        ref: 'v4.8.0'
+        commit: 'sha1-8aa5831fb8d48d8f76594c7ddde61ae58019f550'
+`), true, false, 15)
+		require.NoError(t, err)
+		require.Len(t, docs.Docs, 1)
+		require.Contains(t, docs.Docs[0], "workflows")
+		require.Contains(t, docs.Docs[0], "dependencies")
+		require.Equal(t, model.KindYAML, docs.Kind)
+	}
+
+	for _, parser := range p {
 		if _, ok := parser.extensions[".dockerfile"]; !ok {
 			continue
 		}
@@ -93,6 +114,7 @@ func TestParser_SupportedExtensions(t *testing.T) {
 	require.Contains(t, extensions, ".json")
 	require.Contains(t, extensions, ".tf")
 	require.Contains(t, extensions, ".yaml")
+	require.Contains(t, extensions, ".actions.lock")
 	require.Contains(t, extensions, ".dockerfile")
 }
 

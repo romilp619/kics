@@ -38,7 +38,7 @@ func (m *Document) UnmarshalYAML(value *yaml.Node) error {
 func GetIgnoreLines(file *FileMetadata) []int {
 	ignoreLines := file.LinesIgnore
 
-	if utils.Contains(filepath.Ext(file.FilePath), []string{".yml", ".yaml"}) {
+	if utils.Contains(filepath.Ext(file.FilePath), []string{".yml", ".yaml", ".lock"}) {
 		NewIgnore.Reset()
 		var node yaml.Node
 

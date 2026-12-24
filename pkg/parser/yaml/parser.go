@@ -100,9 +100,10 @@ func convert(value interface{}) interface{} {
 	return value
 }
 
-// SupportedExtensions returns extensions supported by this parser, which are yaml and yml extension
+// SupportedExtensions returns extensions supported by this parser, which are yaml, yml,
+// and GitHub Actions workflow lockfiles (actions.lock)
 func (p *Parser) SupportedExtensions() []string {
-	return []string{".yaml", ".yml"}
+	return []string{".yaml", ".yml", ".actions.lock"}
 }
 
 // SupportedTypes returns types supported by this parser, which are ansible, cloudFormation, k8s
